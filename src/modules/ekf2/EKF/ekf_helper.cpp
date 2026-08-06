@@ -71,6 +71,19 @@ void Ekf::getEkfGlobalOrigin(uint64_t &origin_time, double &latitude, double &lo
 	origin_alt  = getEkfGlobalOriginAltitude();
 }
 
+Vector3f Ekf::getFusionHorizonPosition() const
+{
+	float north = 0.f;
+	float east = 0.f;
+
+	if (_local_origin_lat_lon.isInitialized()) {
+		_local_origin_lat_lon.project(_gpos.latitude_deg(), _gpos.longitude_deg(), north, east);
+	}
+
+	const float down = -(_gpos.altitude() - getEkfGlobalOriginAltitude());
+	return Vector3f(north, east, down);
+}
+
 bool Ekf::checkLatLonValidity(const double latitude, const double longitude)
 {
 	const bool lat_valid = (PX4_ISFINITE(latitude) && (abs(latitude) <= 90));

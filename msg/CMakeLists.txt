@@ -84,6 +84,7 @@ set(msg_files
 	EstimatorSelectorStatus.msg
 	EstimatorSensorBias.msg
 	EstimatorStates.msg
+	EstimatorTrajectoryBelief.msg
 	EstimatorStatus.msg
 	EstimatorStatusFlags.msg
 	versioned/Event.msg

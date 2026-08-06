@@ -92,6 +92,7 @@ public:
 	bool update();
 
 	const StateSample &state() const { return _state; }
+	matrix::Vector3f getFusionHorizonPosition() const;
 
 #if defined(CONFIG_EKF2_BAROMETER)
 	const auto &aid_src_baro_hgt() const { return _aid_src_baro_hgt; }

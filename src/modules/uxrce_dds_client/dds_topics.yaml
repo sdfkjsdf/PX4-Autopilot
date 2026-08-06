@@ -28,6 +28,10 @@ publications:
     type: px4_msgs::msg::EstimatorStatusFlags
     rate_limit: 5.
 
+  - topic: /fmu/out/estimator_trajectory_belief
+    type: px4_msgs::msg::EstimatorTrajectoryBelief
+    rate_limit: 50.
+
   - topic: /fmu/out/failsafe_flags
     type: px4_msgs::msg::FailsafeFlags
     rate_limit: 5.
@@ -81,6 +85,14 @@ publications:
 
   - topic: /fmu/out/vehicle_local_position
     type: px4_msgs::msg::VehicleLocalPosition
+    rate_limit: 50.
+
+  - topic: /fmu/out/vehicle_local_position_groundtruth
+    type: px4_msgs::msg::VehicleLocalPosition
+    rate_limit: 50.
+
+  - topic: /fmu/out/vehicle_attitude_groundtruth
+    type: px4_msgs::msg::VehicleAttitude
     rate_limit: 50.
 
   - topic: /fmu/out/vehicle_odometry

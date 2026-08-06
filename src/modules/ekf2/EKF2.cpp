@@ -802,6 +802,7 @@ void EKF2::Run()
 			PublishOdometry(now, imu_sample_new);
 			PublishGlobalPosition(now);
 			PublishSensorBias(now);
+			PublishTrajectoryBelief(now);
 
 #if defined(CONFIG_EKF2_WIND)
 			PublishWindEstimate(now);
@@ -1800,6 +1801,37 @@ void EKF2::PublishStates(const hrt_abstime &timestamp)
 	_ekf.covariances_diagonal().copyTo(states.covariances);
 	states.timestamp = _replay_mode ? timestamp : hrt_absolute_time();
 	_estimator_states_pub.publish(states);
+}
+
+void EKF2::PublishTrajectoryBelief(const hrt_abstime &timestamp)
+{
+	estimator_trajectory_belief_s belief{};
+	belief.timestamp_sample = _ekf.time_delayed_us();
+
+	const auto &state = _ekf.state();
+	state.quat_nominal.copyTo(belief.attitude_q);
+	state.vel.copyTo(belief.velocity);
+	_ekf.getFusionHorizonPosition().copyTo(belief.position);
+
+	const auto &covariance = _ekf.covariances();
+	unsigned packed_index = 0;
+	bool valid = state.quat_nominal.isAllFinite() && state.vel.isAllFinite();
+
+	for (unsigned row = 0; row < 9; ++row) {
+		for (unsigned column = row; column < 9; ++column) {
+			const float value = covariance(row, column);
+			belief.covariance_upper_triangle[packed_index++] = value;
+			valid = valid && PX4_ISFINITE(value);
+		}
+	}
+
+	for (const float value : belief.position) {
+		valid = valid && PX4_ISFINITE(value);
+	}
+
+	belief.valid = valid;
+	belief.timestamp = _replay_mode ? timestamp : hrt_absolute_time();
+	_estimator_trajectory_belief_pub.publish(belief);
 }
 
 void EKF2::PublishStatus(const hrt_abstime &timestamp)
