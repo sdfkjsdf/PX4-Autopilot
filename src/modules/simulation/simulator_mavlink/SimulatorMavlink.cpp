@@ -571,6 +571,7 @@ void SimulatorMavlink::handle_message_hil_state_quaternion(const mavlink_message
 	vehicle_attitude_s hil_attitude{};
 	{
 		hil_attitude.timestamp = timestamp;
+		hil_attitude.timestamp_sample = hil_state.time_usec;
 
 		matrix::Quatf q(hil_state.attitude_quaternion);
 		q.copyTo(hil_attitude.q);
@@ -583,6 +584,7 @@ void SimulatorMavlink::handle_message_hil_state_quaternion(const mavlink_message
 	vehicle_global_position_s hil_gpos{};
 	{
 		hil_gpos.timestamp = timestamp;
+		hil_gpos.timestamp_sample = hil_state.time_usec;
 
 		hil_gpos.lat = hil_state.lat / 1E7;//1E7
 		hil_gpos.lon = hil_state.lon / 1E7;//1E7
@@ -596,6 +598,7 @@ void SimulatorMavlink::handle_message_hil_state_quaternion(const mavlink_message
 	vehicle_local_position_s hil_lpos{};
 	{
 		hil_lpos.timestamp = timestamp;
+		hil_lpos.timestamp_sample = hil_state.time_usec;
 
 		double lat = hil_state.lat * 1e-7;
 		double lon = hil_state.lon * 1e-7;
