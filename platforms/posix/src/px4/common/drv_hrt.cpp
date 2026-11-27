@@ -69,6 +69,9 @@ static constexpr unsigned HRT_INTERVAL_MAX = 50000000;
  * Queue of callout entries.
  */
 static struct sq_queue_s	callout_queue;
+// Only the single HRT worker invokes callbacks. Protected by _hrt_lock.
+// An explicit re-arm or cancel takes ownership from the periodic epilogue.
+static struct hrt_call *invoking_call;
 
 /* latency baseline (last compare value applied) */
 static uint64_t			latency_baseline;
@@ -143,6 +146,11 @@ bool	hrt_called(struct hrt_call *entry)
 void	hrt_cancel(struct hrt_call *entry)
 {
 	hrt_lock();
+
+	if (invoking_call == entry) {
+		invoking_call = nullptr;
+	}
+
 	sq_rem(&entry->link, &callout_queue);
 	entry->deadline = 0;
 
@@ -188,7 +196,13 @@ void	hrt_call_init(struct hrt_call *entry)
  */
 void	hrt_call_delay(struct hrt_call *entry, hrt_abstime delay)
 {
-	entry->deadline = hrt_absolute_time() + delay;
+	hrt_lock();
+
+	if (invoking_call == entry) {
+		entry->deadline = hrt_absolute_time() + delay;
+	}
+
+	hrt_unlock();
 }
 
 /*
@@ -314,6 +328,10 @@ hrt_call_internal(struct hrt_call *entry, hrt_abstime deadline, hrt_abstime inte
 	PX4_DEBUG("hrt_call_internal deadline=%lu interval = %lu", deadline, interval);
 	hrt_lock();
 
+	if (invoking_call == entry) {
+		invoking_call = nullptr;
+	}
+
 	//PX4_INFO("hrt_call_internal after lock");
 	/* if the entry is currently queued, remove it */
 	/* note that we are using a potentially uninitialised
@@ -417,13 +435,23 @@ hrt_call_invoke()
 
 		/* invoke the callout (if there is one) */
 		if (call->callout) {
+			const hrt_callout cb = call->callout;
+			void *const arg = call->arg;
+			invoking_call = call;
 			// Unlock so we don't deadlock in callback
 			hrt_unlock();
 
 			//PX4_INFO("call %p: %p(%p)", call, call->callout, call->arg);
-			call->callout(call->arg);
+			cb(arg);
 
 			hrt_lock();
+
+			if (invoking_call != call) {
+				// A new schedule already owns this entry, or it was cancelled.
+				continue;
+			}
+
+			invoking_call = nullptr;
 		}
 
 		/* if the callout has a non-zero period, it has to be re-entered */
