@@ -104,7 +104,7 @@ public:
 	 */
 	uint64_t sync_stamp(uint64_t usec);
 
-	int64_t offset() const { return (int64_t)_time_offset; }
+	int64_t offset() const { return _time_offset_reference_us + static_cast<int64_t>(_time_offset); }
 
 	/**
 	 * Return true if the timesync algorithm converged to a good estimate,
@@ -123,14 +123,18 @@ private:
 	/**
 	 * Online exponential filter to smooth time offset
 	 */
-	void add_sample(int64_t offset_us);
+	void add_sample(uint64_t sample_time_us, int64_t offset_us);
 	uORB::PublicationMulti<timesync_status_s>  _timesync_status_pub{ORB_ID(timesync_status)};
 
 	uint32_t _sequence{0};
 
 	// Timesync statistics
-	double _time_offset{0};
-	double _time_skew{0};
+	int64_t _time_offset_reference_us{0}; // First accepted offset; preserve epoch-sized integer precision
+	double _time_offset{0}; // Filtered change from the reference, in us
+	double _time_skew_us_per_s{0};
+	uint64_t _first_sample_time_us{0};
+	uint64_t _last_sample_time_us{0}; // Local RTT midpoint of the last accepted observation
+	double _reference_interval_s{0}; // Mean accepted interval during convergence, then held fixed
 
 	// Filter parameters
 	double _filter_alpha{ALPHA_GAIN_INITIAL};
